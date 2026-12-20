@@ -25,6 +25,19 @@ jobs:
           mkdir -p extracted
           unzip -q ABHIKARTA_Cloud_APK_Build_Package.zip -d extracted
           test -f extracted/my_lic_pro_final/android/app/build.gradle.kts
+          python3 - <<'PY'
+          from pathlib import Path
+          p = Path("extracted/my_lic_pro_final/android/app/src/main/java/com/example/mylicpro/MainActivity.kt")
+          s = p.read_text()
+          broken = '''Text("• Keep the phone charged and do not close the app during migration.
+          • A separate backup is created before conversion.
+          • The original unencrypted database is retained and is not automatically deleted.")'''
+          fixed = 'Text("• Keep the phone charged and do not close the app during migration.\\n• A separate backup is created before conversion.\\n• The original unencrypted database is retained and is not automatically deleted.")'
+          if broken not in s:
+              raise SystemExit("Expected broken migration text was not found; refusing blind patch")
+          p.write_text(s.replace(broken, fixed, 1))
+          print("Patched invalid multiline Kotlin string in MainActivity.kt")
+          PY
           nl -ba extracted/my_lic_pro_final/android/app/src/main/java/com/example/mylicpro/MainActivity.kt | sed -n "88,102p"
           python3 - <<'PY'
           from pathlib import Path
