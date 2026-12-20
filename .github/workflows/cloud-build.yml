@@ -1,4 +1,4 @@
-name: ABHIKARTA Android Debug APK - Retry
+name: ABHIKARTA Android Debug APK
 
 on:
   workflow_dispatch:
@@ -27,22 +27,26 @@ jobs:
           test -f extracted/my_lic_pro_final/android/app/build.gradle.kts
           python3 - <<'PY'
           from pathlib import Path
+          import re
           p = Path("extracted/my_lic_pro_final/android/app/build.gradle.kts")
           s = p.read_text()
-          marker = "    compileSdk = 35\n"
-          patch = marker + """    compileOptions {
-        sourceCompatibility = JavaVersion.VERSION_21
-        targetCompatibility = JavaVersion.VERSION_21
-    }
-    kotlinOptions {
-        jvmTarget = \"21\"
-    }
-"""
+          # Force Java bytecode target to 21, regardless of the original Gradle DSL layout.
           if "sourceCompatibility = JavaVersion.VERSION_21" not in s:
-              if marker not in s:
-                  raise SystemExit("Could not locate compileSdk setting for JVM target patch")
-              s = s.replace(marker, patch, 1)
-              p.write_text(s)
+              m = re.search(r"android\\s*\\{", s)
+              if not m:
+                  raise SystemExit("Android Gradle block not found")
+              s = s[:m.end()] + """
+              compileOptions {
+                  sourceCompatibility = JavaVersion.VERSION_21
+                  targetCompatibility = JavaVersion.VERSION_21
+              }
+          """ + s[m.end():]
+          # Keep Kotlin/KSP output aligned with Java compilation.
+          s = re.sub(r'jvmTarget\\s*=\\s*["\\'][^"\\']+["\\']', 'jvmTarget = "21"', s)
+          if "jvmTarget = \\"21\\"" not in s:
+              s = s.replace("android {", 'android {\\n    kotlinOptions { jvmTarget = "21" }', 1)
+          p.write_text(s)
+          print("Patched Java and Kotlin targets to JVM 21")
           PY
 
       - name: Set up JDK 21
