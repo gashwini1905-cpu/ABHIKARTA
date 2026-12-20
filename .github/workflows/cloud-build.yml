@@ -25,6 +25,7 @@ jobs:
           mkdir -p extracted
           unzip -q ABHIKARTA_Cloud_APK_Build_Package.zip -d extracted
           test -f extracted/my_lic_pro_final/android/app/build.gradle.kts
+          nl -ba extracted/my_lic_pro_final/android/app/src/main/java/com/example/mylicpro/MainActivity.kt | sed -n "88,102p"
           python3 - <<'PY'
           from pathlib import Path
           p = Path("extracted/my_lic_pro_final/android/app/build.gradle.kts")
