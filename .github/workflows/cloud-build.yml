@@ -25,6 +25,25 @@ jobs:
           mkdir -p extracted
           unzip -q ABHIKARTA_Cloud_APK_Build_Package.zip -d extracted
           test -f extracted/my_lic_pro_final/android/app/build.gradle.kts
+          python3 - <<'PY'
+          from pathlib import Path
+          p = Path("extracted/my_lic_pro_final/android/app/build.gradle.kts")
+          s = p.read_text()
+          marker = "    compileSdk = 35\n"
+          patch = marker + """    compileOptions {
+        sourceCompatibility = JavaVersion.VERSION_21
+        targetCompatibility = JavaVersion.VERSION_21
+    }
+    kotlinOptions {
+        jvmTarget = \"21\"
+    }
+"""
+          if "sourceCompatibility = JavaVersion.VERSION_21" not in s:
+              if marker not in s:
+                  raise SystemExit("Could not locate compileSdk setting for JVM target patch")
+              s = s.replace(marker, patch, 1)
+              p.write_text(s)
+          PY
 
       - name: Set up JDK 21
         uses: actions/setup-java@v4
